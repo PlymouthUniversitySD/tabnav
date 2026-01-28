@@ -18,8 +18,10 @@ Gem::Specification.new do |s|
   s.extra_rdoc_files = %w(LICENSE README.md)
   s.require_paths = ["lib"]
 
-  s.add_runtime_dependency(%q<actionpack>, [">= 3.0.0"])
-  s.add_development_dependency(%q<rails>, ["= 4.0.0"])
-  s.add_development_dependency(%q<rspec>, ["~> 2.9.0"])
-  s.add_development_dependency(%q<rspec-rails>, ["~> 2.9.0"])
+  s.required_ruby_version = '>= 4.0.1'
+
+  s.add_runtime_dependency(%q<actionpack>, [">= 6.0", "< 9.0"])
+  s.add_development_dependency(%q<rails>, [">= 6.0", "< 9.0"])
+  s.add_development_dependency(%q<rspec>, ["~> 3.13"])
+  s.add_development_dependency(%q<rspec-rails>, [">= 6.0", "< 9.0"])
 end
