@@ -5,12 +5,37 @@
 #
 # See http://rubydoc.info/gems/rspec-core/RSpec/Core/Configuration
 
-require 'rails/all'
+require 'action_controller/railtie'
+require 'action_view/railtie'
 require 'rspec/rails'
 require 'tabnav'
 
+module Tabnav
+  class TestApp < Rails::Application
+    config.root = File.dirname(__FILE__)
+    config.eager_load = false
+    config.secret_key_base = 'test'
+    config.logger = Logger.new(nil)
+    config.hosts.clear
+  end
+end
+
+Tabnav::TestApp.initialize!
+
+module ViewHelpers
+  def create_view
+    lookup_context = ActionView::LookupContext.new([])
+    view = ActionView::Base.new(lookup_context, {}, nil)
+    view.output_buffer = ActionView::OutputBuffer.new
+    view
+  end
+end
+
 RSpec.configure do |config|
-  config.treat_symbols_as_metadata_keys_with_true_values = true
+  config.include ViewHelpers
   config.run_all_when_everything_filtered = true
-  config.filter_run :focus
+  config.filter_run_when_matching :focus
+  config.mock_with :rspec do |mocks|
+    mocks.verify_partial_doubles = true
+  end
 end

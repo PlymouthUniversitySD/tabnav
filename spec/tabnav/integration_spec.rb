@@ -2,7 +2,7 @@ require 'spec_helper'
 
 describe Tabnav::Helper, :type => :helper do
   before :each do
-    helper.output_buffer = ''
+    helper.output_buffer = ActionView::OutputBuffer.new
   end
 
   describe "basic flat navbar" do
@@ -17,7 +17,7 @@ describe Tabnav::Helper, :type => :helper do
           t.links_to "/froobles"
         end
       end
-      helper.output_buffer.should == '<ul><li><a href="/">Home</a></li><li><a href="/froobles">Froobles</a></li></ul>'
+      expect(helper.output_buffer.to_s).to eq('<ul><li><a href="/">Home</a></li><li><a href="/froobles">Froobles</a></li></ul>')
     end
 
     it "should output a basic 2 tab navbar with extra markup options" do
@@ -34,13 +34,13 @@ describe Tabnav::Helper, :type => :helper do
           t.links_to "/froobles", :target => "_blank", :rel => "http://foo.bar/"
         end
       end
-      helper.output_buffer.should == '<ul class="clearfix" id="main_navigation"><li class="home_tab"><a href="/">Home</a></li>' +
+      expect(helper.output_buffer.to_s).to eq('<ul id="main_navigation" class="clearfix"><li class="home_tab"><a href="/">Home</a></li>' +
           '<li class="heading"><span>Froobles Heading</span></li>' +
-          '<li><a href="/froobles" rel="http://foo.bar/" target="_blank">Froobles</a></li></ul>'
+          '<li><a target="_blank" rel="http://foo.bar/" href="/froobles">Froobles</a></li></ul>')
     end
 
     it "should return nil (avoid double render bug)" do
-      helper.render_tabnav do |n|
+      result = helper.render_tabnav do |n|
         n.add_tab do |t|
           t.named "Home"
           t.links_to "/"
@@ -49,7 +49,8 @@ describe Tabnav::Helper, :type => :helper do
           t.named "Froobles"
           t.links_to "/froobles"
         end
-      end.should == nil
+      end
+      expect(result).to eq(nil)
     end
   end
 
@@ -75,9 +76,9 @@ describe Tabnav::Helper, :type => :helper do
             t.highlights_on :controller => :froobles, :action => :index
           end
         end
-        helper.output_buffer.should == '<ul class="clearfix" id="main_navigation"><li class="home_tab active"><a href="/">Home</a></li>' +
+        expect(helper.output_buffer.to_s).to eq('<ul id="main_navigation" class="clearfix"><li class="home_tab active"><a href="/">Home</a></li>' +
             '<li class="heading"><span>Froobles Heading</span></li>' +
-            '<li><a href="/froobles" rel="http://foo.bar/" target="_blank">Froobles</a></li></ul>'
+            '<li><a target="_blank" rel="http://foo.bar/" href="/froobles">Froobles</a></li></ul>')
       end
 
       it "should allow multiple tabs to be active at once" do
@@ -100,9 +101,9 @@ describe Tabnav::Helper, :type => :helper do
             t.highlights_on :controller => :froobles, :action => :index
           end
         end
-        helper.output_buffer.should == '<ul><li class="home_tab"><a href="/">Home</a></li>' +
+        expect(helper.output_buffer.to_s).to eq('<ul><li class="home_tab"><a href="/">Home</a></li>' +
             '<li class="heading active"><span>Froobles Heading</span></li>' +
-            '<li class="active"><a href="/froobles" rel="http://foo.bar/" target="_blank">Froobles</a></li></ul>'
+            '<li class="active"><a target="_blank" rel="http://foo.bar/" href="/froobles">Froobles</a></li></ul>')
       end
 
       it "should highlight tabs where any of the highlighting rules match" do
@@ -122,7 +123,7 @@ describe Tabnav::Helper, :type => :helper do
             t.highlights_on :controller => :froobles
           end
         end
-        helper.output_buffer.should == '<ul><li><a href="/">Home</a></li><li class="active"><a href="/froobles">Froobles</a></li></ul>'
+        expect(helper.output_buffer.to_s).to eq('<ul><li><a href="/">Home</a></li><li class="active"><a href="/froobles">Froobles</a></li></ul>')
       end
     end
 
@@ -140,7 +141,7 @@ describe Tabnav::Helper, :type => :helper do
             t.highlights_on Proc.new { false }
           end
         end
-        helper.output_buffer.should == '<ul><li class="active"><a href="/">Home</a></li><li><a href="/froobles">Froobles</a></li></ul>'
+        expect(helper.output_buffer.to_s).to eq('<ul><li class="active"><a href="/">Home</a></li><li><a href="/froobles">Froobles</a></li></ul>')
       end
     end
 
@@ -165,17 +166,17 @@ describe Tabnav::Helper, :type => :helper do
           t.highlights_on :controller => :froobles, :action => :index
         end
       end
-      helper.output_buffer.should == '<ul><li class="home_tab active"><a href="/">Home</a></li>' +
+      expect(helper.output_buffer.to_s).to eq('<ul><li class="home_tab active"><a href="/">Home</a></li>' +
           '<li class="heading active"><span>Froobles Heading</span></li>' +
-          '<li><a href="/froobles" rel="http://foo.bar/" target="_blank">Froobles</a></li></ul>'
+          '<li><a target="_blank" rel="http://foo.bar/" href="/froobles">Froobles</a></li></ul>')
     end
   end
 
   describe "custom tab partials" do
     it "should allow sppecifying a custom partial for rendering the tabs" do
-      helper.should_receive(:render).twice do |args|
-        args[:partial].should == '/tab_content'
-        args[:locals][:tab].should be_a(Tabnav::Tab)
+      expect(helper).to receive(:render).twice do |args|
+        expect(args[:partial]).to eq('/tab_content')
+        expect(args[:locals][:tab]).to be_a(Tabnav::Tab)
         "Custom markup for #{args[:locals][:tab].name}".html_safe
       end
       helper.render_tabnav do |n|
@@ -189,14 +190,14 @@ describe Tabnav::Helper, :type => :helper do
           t.links_to "/froobles"
         end
       end
-      helper.output_buffer.should ==
+      expect(helper.output_buffer.to_s).to eq(
           '<ul><li>Custom markup for Home</li>' +
-          '<li>Custom markup for Froobles</li></ul>'
+          '<li>Custom markup for Froobles</li></ul>')
     end
 
     it "should carry custom partials into subnavbars" do
-      helper.should_receive(:render).exactly(3).times do |args|
-        args[:locals][:tab].should be_a(Tabnav::Tab)
+      expect(helper).to receive(:render).exactly(3).times do |args|
+        expect(args[:locals][:tab]).to be_a(Tabnav::Tab)
         "#{args[:partial]} markup for #{args[:locals][:tab].name}".html_safe
       end
       helper.render_tabnav do |n|
@@ -215,16 +216,16 @@ describe Tabnav::Helper, :type => :helper do
           end
         end
       end
-      helper.output_buffer.should ==
+      expect(helper.output_buffer.to_s).to eq(
           '<ul><li>/tab_content markup for Home</li>' +
           '<li>/tab_content markup for Froobles' +
           '<ul><li>/tab_content markup for New</li></ul>' +
-          '</li></ul>'
+          '</li></ul>')
     end
 
     it "should allow overriding custom partials in subnavbars" do
-      helper.should_receive(:render).exactly(3).times do |args|
-        args[:locals][:tab].should be_a(Tabnav::Tab)
+      expect(helper).to receive(:render).exactly(3).times do |args|
+        expect(args[:locals][:tab]).to be_a(Tabnav::Tab)
         "#{args[:partial]} markup for #{args[:locals][:tab].name}".html_safe
       end
       helper.render_tabnav do |n|
@@ -244,11 +245,11 @@ describe Tabnav::Helper, :type => :helper do
           end
         end
       end
-      helper.output_buffer.should ==
+      expect(helper.output_buffer.to_s).to eq(
           '<ul><li>/tab_content markup for Home</li>' +
           '<li>/tab_content markup for Froobles' +
           '<ul><li>/sub_tab_content markup for New</li></ul>' +
-          '</li></ul>'
+          '</li></ul>')
     end
   end
 
@@ -283,9 +284,9 @@ describe Tabnav::Helper, :type => :helper do
           t.links_to "/somewhere"
         end
       end
-      helper.output_buffer.should == '<ul><li><a href="/">Home</a></li><li><span>Froobles</span>' +
+      expect(helper.output_buffer.to_s).to eq('<ul><li><a href="/">Home</a></li><li><span>Froobles</span>' +
         '<ul><li><a href="/froobles">All Froobles</a></li><li><a href="/froobles/new">New Frooble</a></li></ul>' +
-        '</li><li><a href="/somewhere">Something Else</a></li></ul>'
+        '</li><li><a href="/somewhere">Something Else</a></li></ul>')
     end
 
     it "should allow specifying class/id on a nested navbar" do
@@ -318,9 +319,9 @@ describe Tabnav::Helper, :type => :helper do
           t.links_to "/somewhere"
         end
       end
-      helper.output_buffer.should == '<ul><li><a href="/">Home</a></li><li id="froobles"><span>Froobles</span>' +
+      expect(helper.output_buffer.to_s).to eq('<ul><li><a href="/">Home</a></li><li id="froobles"><span>Froobles</span>' +
         '<ul><li><a href="/froobles">All Froobles</a></li><li><a href="/froobles/new">New Frooble</a></li></ul>' +
-        '</li><li><a href="/somewhere">Something Else</a></li></ul>'
+        '</li><li><a href="/somewhere">Something Else</a></li></ul>')
     end
 
     it "highlighting logic should work on a subnavbar" do
@@ -350,9 +351,9 @@ describe Tabnav::Helper, :type => :helper do
           end
         end
       end
-      helper.output_buffer.should == '<ul><li><a href="/">Home</a></li><li class="active"><span>Froobles</span>' +
+      expect(helper.output_buffer.to_s).to eq('<ul><li><a href="/">Home</a></li><li class="active"><span>Froobles</span>' +
         '<ul><li><a href="/froobles">All Froobles</a></li><li><a href="/froobles/new">New Frooble</a></li></ul>' +
-        '</li></ul>'
+        '</li></ul>')
     end
 
     it "should allow deep nesting of navbars" do
@@ -386,12 +387,12 @@ describe Tabnav::Helper, :type => :helper do
           end
         end
       end
-      helper.output_buffer.should == '<ul><li><a href="/">Home</a></li><li><span>Foo</span>' +
+      expect(helper.output_buffer.to_s).to eq('<ul><li><a href="/">Home</a></li><li><span>Foo</span>' +
           '<ul><li><a href="/foos">All Foos</a></li><li>' +
-            '<a href="/foos/bars">Bars</a>' + 
-            '<ul><li><a href="/foos/bars/new">New Bar</a></li><li class="active"><span>Wibble</span></li></ul>' + 
+            '<a href="/foos/bars">Bars</a>' +
+            '<ul><li><a href="/foos/bars/new">New Bar</a></li><li class="active"><span>Wibble</span></li></ul>' +
           '</li></ul>' +
-        '</li></ul>'
+        '</li></ul>')
     end
   end
 end
